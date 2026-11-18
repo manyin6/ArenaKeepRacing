@@ -16,14 +16,11 @@ namespace ArenaKeepRacing
             return (int)PieceIndexField.GetValue(piece);
         }
 
-        internal static readonly string[] CourseIds =
-        {
-            "Vanilla", "Parkour", "Stairs", "Tight", "Zigzag", "Mix", "Random"
-        };
+        internal static readonly string[] CourseIds = RaceZh.CourseIds;
 
         internal static string DisplayName(string id)
         {
-            switch (id)
+            switch (RaceZh.CourseId(id))
             {
                 case "Parkour": return "跑酷";
                 case "Stairs": return "台阶";
@@ -37,8 +34,9 @@ namespace ArenaKeepRacing
 
         internal static string Resolve(string configured)
         {
-            if (string.IsNullOrEmpty(configured) || configured == "Vanilla") return "Vanilla";
-            if (configured == "Random")
+            string id = RaceZh.CourseId(configured);
+            if (id == "Vanilla") return "Vanilla";
+            if (id == "Random")
             {
                 if (!string.IsNullOrEmpty(ActiveResolved) && ActiveResolved != "Random")
                     return ActiveResolved;
@@ -49,7 +47,7 @@ namespace ArenaKeepRacing
                 ActiveResolved = pool[Mathf.Abs(seed) % pool.Length];
                 return ActiveResolved;
             }
-            return configured;
+            return id;
         }
 
         internal static string ActiveResolved = "";

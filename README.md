@@ -1,6 +1,6 @@
 # ArenaKeepRacing
 
-R.E.P.O. 败者赛车 BepInEx 插件（GUID `yue.ArenaKeepRacing`）。团灭后继续跑、可选终点、跑酷赛道、本局/好友赛段排行。
+R.E.P.O. 败者赛车 BepInEx 插件（GUID `yue.ArenaKeepRacing`，游戏内名称「败者赛车」）。团灭后继续跑、可选终点、跑酷赛道、本局/好友赛段排行。赛车大字、名次、Mods 选项为中文。
 
 ## 功能
 

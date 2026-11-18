@@ -17,8 +17,8 @@ namespace ArenaKeepRacing
     public class ArenaKeepRacingPlugin : BaseUnityPlugin, IOnEventCallback
     {
         public const string PluginGuid = "yue.ArenaKeepRacing";
-        public const string PluginName = "ArenaKeepRacing";
-        public const string PluginVersion = "1.2.0";
+        public const string PluginName = "败者赛车";
+        public const string PluginVersion = "1.3.0";
 
         internal static ArenaKeepRacingPlugin Instance;
         internal static ConfigEntry<bool> Enabled;
@@ -50,21 +50,30 @@ namespace ArenaKeepRacing
         private void Awake()
         {
             Instance = this;
-            Enabled = Config.Bind("Race", "Enabled", true, "败者赛车里，别人掉下去之后剩下的人继续跑，直到自己掉下去或跑到终点赛段。");
-            FinishPieceCount = Config.Bind("Race", "Finish Piece Count", 10,
+            bool enabled = TakeOld("Race", "Enabled", true);
+            int finish = TakeOld("Race", "Finish Piece Count", 10);
+            bool always = TakeOld("Race", "Always Race", true);
+            bool solo = TakeOld("Race", "Allow Solo Race", true);
+            string course = RaceZh.CourseSetting(TakeOld("Race", "Course", "混合"));
+            bool live = TakeOld("Race", "Show Live Ranking", true);
+            bool board = TakeOld("Race", "Show Friend Board", true);
+
+            Enabled = Config.Bind("赛车", "启用", enabled, "败者赛车里，别人掉下去之后剩下的人继续跑，直到自己掉下去或跑到终点赛段。");
+            FinishPieceCount = Config.Bind("赛车", "终点赛段", finish,
                 new ConfigDescription(
                     "终点赛段。跑过这个编号就算到终点。0 = 没有终点，只跑到最后一人掉下去。",
                     new AcceptableValueRange<int>(0, 40)));
-            AlwaysRace = Config.Bind("Race", "Always Race", true,
+            AlwaysRace = Config.Bind("赛车", "总是赛车", always,
                 "团灭后 100% 进赛车，不再随机皇冠擂台。");
-            AllowSoloRace = Config.Bind("Race", "Allow Solo Race", true,
+            AllowSoloRace = Config.Bind("赛车", "单人也可赛车", solo,
                 "单人团灭也进赛车。会暂时跳过 SaveKeeper 的「单人死后回档」，打完赛车再回档。");
-            Course = Config.Bind("Race", "Course", "Mix",
+            Course = Config.Bind("赛车", "赛道", course,
                 new ConfigDescription(
                     "赛道布局。原版 / 跑酷 / 台阶 / 窄道 / 急弯 / 混合 / 随机。用游戏里的赛段，在上面加跑酷块。",
                     new AcceptableValueList<string>(CourseBuilder.CourseIds)));
-            ShowLiveBoard = Config.Bind("Race", "Show Live Ranking", true, "比赛中按当前赛段显示好友排行。");
-            ShowFriendBoard = Config.Bind("Race", "Show Friend Board", true, "显示装了本模组的好友历史最佳赛段。");
+            ShowLiveBoard = Config.Bind("赛车", "显示本局排行", live, "比赛中按当前赛段显示好友排行。");
+            ShowFriendBoard = Config.Bind("赛车", "显示好友榜", board, "显示装了本模组的好友历史最佳赛段。");
+            RaceZh.ApplyStatic();
 
             string folder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? Paths.PluginPath;
             FriendBoard.Init(folder);
@@ -76,6 +85,16 @@ namespace ArenaKeepRacing
         internal static void Log(string message)
         {
             if (Instance != null) Instance.Logger.LogInfo(message);
+        }
+
+        private T TakeOld<T>(string section, string key, T fallback)
+        {
+            var def = new ConfigDefinition(section, key);
+            if (!Config.ContainsKey(def)) return fallback;
+            ConfigEntry<T> entry = Config.Bind(section, key, fallback);
+            T value = entry.Value;
+            Config.Remove(def);
+            return value;
         }
 
         private void Start()
