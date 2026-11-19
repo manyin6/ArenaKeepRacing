@@ -89,12 +89,19 @@
 ## 构建
 
 - 游戏：R.E.P.O. v0.5.1（Unity 6000.3.17f1 Mono）
-- 依赖：BepInEx 5、.net48
+- 依赖：BepInEx 5、netstandard2.1
 - 本地引用 Steam 安装目录（默认 `D:\\steamnb\\steamapps\\common\\REPO`）
 
 ```bash
 dotnet build ArenaKeepRacing.csproj -c Release
 ```
+
+自定义游戏目录：
+```bash
+dotnet build -c Release -p:GameDir="E:\\SteamLibrary\\steamapps\\common\\REPO"
+```
+
+本机没有游戏目录时，会改用 NuGet 参考库（BepInEx 源 + `R.E.P.O.GameLibs.Steam` 0.4.4-ngd.0）。公开参考库最新为 0.4.4，与 README 所写的游戏 v0.5.1 可能不完全一致。
 
 输出：`bin/ArenaKeepRacing.dll`
 
