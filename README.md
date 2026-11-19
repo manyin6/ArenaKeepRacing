@@ -4,10 +4,26 @@
 >
 > 团灭不结束。谁掉下去，谁继续跑。跑到最后一人，或跑到你设定的终点。
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/manyin6/ArenaKeepRacing)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/manyin6/ArenaKeepRacing/releases)
+[![Download](https://img.shields.io/badge/下载-最新版本-brightgreen?logo=github)](https://github.com/manyin6/ArenaKeepRacing/releases/latest)
 [![Game](https://img.shields.io/badge/R.E.P.O.-v0.5.1-orange)](https://store.steampowered.com/app/3241660/REPO/)
 [![BepInEx](https://img.shields.io/badge/BepInEx-5-green)](https://github.com/BepInEx/BepInEx)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](#许可证)
+
+---
+
+## 下载
+
+**直接下载安装包：**
+
+📥 **[Releases 页面 · 下载最新 DLL](https://github.com/manyin6/ArenaKeepRacing/releases/latest)**
+
+1. 点击上方链接进入 Releases
+2. 下载 `ArenaKeepRacing.dll`（或打包的 zip）
+3. 放入 `BepInEx/plugins/ArenaKeepRacing/`
+4. 完全重启游戏
+
+> 目前仓库为源码发布。你也可以自己构建，或等待官方 Release 上传预编译包。
 
 ---
 
@@ -43,7 +59,7 @@
 ## 安装
 
 1. 确保已安装 **BepInEx 5**（Mono）
-2. 下载发布包或自己构建得到 `ArenaKeepRacing.dll`
+2. 从 [Releases](https://github.com/manyin6/ArenaKeepRacing/releases/latest) 下载 `ArenaKeepRacing.dll`
 3. 将 `ArenaKeepRacing.dll` 放入：
    ```
    BepInEx/plugins/ArenaKeepRacing/
@@ -74,7 +90,7 @@
 
 - 游戏：R.E.P.O. v0.5.1（Unity 6000.3.17f1 Mono）
 - 依赖：BepInEx 5、.net48
-- 本地引用 Steam 安装目录（默认 `D:\steamnb\steamapps\common\REPO`）
+- 本地引用 Steam 安装目录（默认 `D:\\steamnb\\steamapps\\common\\REPO`）
 
 ```bash
 dotnet build ArenaKeepRacing.csproj -c Release
