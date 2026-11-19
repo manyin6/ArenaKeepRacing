@@ -1,26 +1,107 @@
-# ArenaKeepRacing
+# 败者赛车 · ArenaKeepRacing
 
-R.E.P.O. 败者赛车 BepInEx 插件（GUID `yue.ArenaKeepRacing`，游戏内名称「败者赛车」）。团灭后继续跑、可选终点、跑酷赛道、本局/好友赛段排行。赛车大字、名次、Mods 选项为中文。
+> **R.E.P.O.** 官方风格 BepInEx 插件 · GUID `yue.ArenaKeepRacing`
+>
+> 团灭不结束。谁掉下去，谁继续跑。跑到最后一人，或跑到你设定的终点。
 
-## 功能
+[![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/manyin6/ArenaKeepRacing)
+[![Game](https://img.shields.io/badge/R.E.P.O.-v0.5.1-orange)](https://store.steampowered.com/app/3241660/REPO/)
+[![BepInEx](https://img.shields.io/badge/BepInEx-5-green)](https://github.com/BepInEx/BepInEx)
+[![License](https://img.shields.io/badge/license-MIT-lightgrey)](#许可证)
 
-- 别人掉下去后剩下的人继续跑，直到自己掉下去或跑到终点赛段
-- Mods：Always Race、Allow Solo Race、Course、Show Live Ranking、Show Friend Board
-- 赛道：Vanilla / Parkour / Stairs / Tight / Zigzag / Mix / Random
-- 本局按当前赛段排行；好友最佳赛段写在插件旁 `friend-board.json`
+---
 
-## 环境
+## 核心体验
 
-- 游戏 v0.5.1，Unity 6000.3.17f1 Mono
-- BepInEx 5、net48
-- 本机 `csproj` 引用 Steam 安装目录 `D:\steamnb\steamapps\common\REPO`
+原版赛车团灭后直接结束。本模组让比赛变成真正的**耐久赛**：
 
-```
+- 其他玩家掉出赛道后，剩下的人继续比赛
+- 可自定义终点赛段（或无终点，一直跑到最后一人）
+- 实时本局排行 + 好友历史最佳赛段榜
+- 多种跑酷赛道（原版 / 跑酷 / 台阶 / 窄道 / 急弯 / 混合 / 随机）
+- 全中文界面与配置
+
+搭配 [BlockIslandRace 方块岛](https://github.com/manyin6/BlockIslandRace) 可得到完整的我的世界主题视觉风格。
+
+---
+
+## 功能清单
+
+| 功能 | 说明 |
+|------|------|
+| **续跑机制** | 团灭后仍持续比赛，直到只剩最后一人或达到终点赛段 |
+| **终点赛段** | 可设置 0～40，0 表示无终点 |
+| **总是赛车** | 团灭后 100% 进入赛车，不再随机皇冠擂台 |
+| **单人也可赛** | 单人团灭也进入赛车（会智能处理 SaveKeeper 单人回档） |
+| **赛道系统** | Vanilla / Parkour / Stairs / Tight / Zigzag / Mix / Random |
+| **本局排行** | 按当前赛段实时排名（跑 / 掉） |
+| **好友榜** | 历史最佳赛段与完赛次数（本地 `friend-board.json`） |
+| **中文本地化** | 大字、名次、Mods 选项全中文 |
+
+---
+
+## 安装
+
+1. 确保已安装 **BepInEx 5**（Mono）
+2. 下载发布包或自己构建得到 `ArenaKeepRacing.dll`
+3. 将 `ArenaKeepRacing.dll` 放入：
+   ```
+   BepInEx/plugins/ArenaKeepRacing/
+   ```
+4. **完全重启游戏**（修改 DLL 后必须重启）
+
+房主必装。进房玩家建议也装（跑酷几何本地生成，排行靠 Photon 事件 175）。
+
+---
+
+## 配置
+
+生成于 `BepInEx/config/yue.ArenaKeepRacing.cfg`
+
+| 分组 | 选项 | 默认 | 说明 |
+|------|------|------|------|
+| 赛车 | 启用 | true | 总开关 |
+| 赛车 | 终点赛段 | 10 | 0 = 无终点 |
+| 赛车 | 总是赛车 | true | 团灭后必进赛车 |
+| 赛车 | 单人也可赛车 | true | 单人团灭也进赛车 |
+| 赛车 | 赛道 | 混合 | 原版/跑酷/台阶/窄道/急弯/混合/随机 |
+| 赛车 | 显示本局排行 | true | 实时赛段排行 |
+| 赛车 | 显示好友榜 | true | 好友最佳赛段 |
+
+---
+
+## 构建
+
+- 游戏：R.E.P.O. v0.5.1（Unity 6000.3.17f1 Mono）
+- 依赖：BepInEx 5、.net48
+- 本地引用 Steam 安装目录（默认 `D:\steamnb\steamapps\common\REPO`）
+
+```bash
 dotnet build ArenaKeepRacing.csproj -c Release
 ```
 
-把 `bin/ArenaKeepRacing.dll` 拷到 `BepInEx/plugins/ArenaKeepRacing/`。改 DLL 后须完全重启游戏。
+输出：`bin/ArenaKeepRacing.dll`
 
-## 联机
+---
 
-房主要装。进房建议也装（跑酷几何本地生成，排行靠 Photon 事件 175）。
+## 联机说明
+
+- 房主必须安装
+- 进房玩家建议安装（否则跑酷块与排行可能不一致）
+- 排行数据通过 Photon 事件 175 同步
+
+---
+
+## 相关模组
+
+- [**BlockIslandRace**](https://github.com/manyin6/BlockIslandRace) — 方块岛主题视觉包（与本模组完全兼容）
+
+---
+
+## 许可证
+
+MIT License
+
+---
+
+**败者赛车** — 让每一次团灭都成为真正的竞赛。
