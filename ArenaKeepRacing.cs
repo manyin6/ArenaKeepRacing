@@ -18,7 +18,7 @@ namespace ArenaKeepRacing
     {
         public const string PluginGuid = "yue.ArenaKeepRacing";
         public const string PluginName = "败者赛车";
-        public const string PluginVersion = "1.3.0";
+        public const string PluginVersion = "1.4.2";
 
         internal static ArenaKeepRacingPlugin Instance;
         internal static ConfigEntry<bool> Enabled;
@@ -36,16 +36,16 @@ namespace ArenaKeepRacing
         internal static readonly FieldInfo PhotonViewField = AccessTools.Field(typeof(ArenaRace), "photonView");
         internal static readonly FieldInfo VehicleCurrentPiece = AccessTools.Field(typeof(ArenaRace), "vehicleCurrentPiece");
         internal static readonly FieldInfo CrownGoingToPieceEnd = AccessTools.Field(typeof(ArenaRace), "crownGoingToPieceEnd");
+        internal static readonly FieldInfo CrownActivated = AccessTools.Field(typeof(ArenaRace), "crownActivated");
         internal static readonly FieldInfo AvatarDisabled = AccessTools.Field(typeof(PlayerAvatar), "isDisabled");
         internal static readonly FieldInfo AvatarSteamId = AccessTools.Field(typeof(PlayerAvatar), "steamID");
+        internal static readonly MethodInfo ActivateCrownMethod = AccessTools.Method(typeof(ArenaRace), "ActivateCrown", new[] { typeof(int) });
+        internal static readonly MethodInfo CrownGoToPieceEndMethod = AccessTools.Method(typeof(ArenaRace), "CrownGoToPieceEndRPC", new[] { typeof(PhotonMessageInfo) });
 
         internal static PlayerAvatar LastStanding;
         internal static bool Awarding;
 
-        private Font _font;
-        private GUIStyle _hud;
-        private GUIStyle _board;
-        private Texture2D _white;
+        private readonly RaceBoardUi _boardUi = new RaceBoardUi();
 
         private void Awake()
         {
@@ -130,6 +130,12 @@ namespace ArenaKeepRacing
             var race = ArenaRace.instance;
             if (race == null) return;
             int state = RaceState(race);
+            if (state == 4)
+            {
+                RememberStanding(race);
+                if (SemiFunc.IsMasterClientOrSingleplayer())
+                    TryFinishByPiece(race, BestPiece(race));
+            }
             if (state == 4 || state == 5) FriendBoard.Tick(race);
         }
 
@@ -141,74 +147,25 @@ namespace ArenaKeepRacing
             int state = RaceState(race);
             if (state != 4 && state != 5) return;
 
-            EnsureHud();
+            _boardUi.Ensure();
             int alive = GetAliveCount();
             int piece = LocalPiece(race);
             int finish = FinishPieceCount.Value;
             string map = CourseBuilder.DisplayName(CourseBuilder.Resolve(Course != null ? Course.Value : "Vanilla"));
             string line = finish > 0
-                ? $"{map}    还在跑 {alive} 人    赛段 {Mathf.Max(0, piece)} / {finish} 终点"
-                : $"{map}    还在跑 {alive} 人    赛段 {Mathf.Max(0, piece)}    无终点";
+                ? $"{map}   还在跑 {alive} 人   我的赛段 {Mathf.Max(0, piece)} / {finish}"
+                : $"{map}   还在跑 {alive} 人   我的赛段 {Mathf.Max(0, piece)}   无终点";
+            float progress = finish > 0 ? Mathf.Clamp01(Mathf.Max(0, piece) / (float)finish) : -1f;
+            _boardUi.DrawTopBar(line, progress);
 
-            float w = Screen.width * 0.42f;
-            var rect = new Rect((Screen.width - w) * 0.5f, Screen.height * 0.06f, w, 36f);
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(rect, _white);
-            GUI.color = Color.white;
-            GUI.Label(rect, line, _hud);
-
-            float panelW = Mathf.Clamp(Screen.width * 0.22f, 220f, 360f);
+            float panelW = Mathf.Clamp(Screen.width * 0.28f, 320f, 460f);
             float y = Screen.height * 0.12f;
+            float panelH = Screen.height * 0.5f;
+            string me = SteamId(SemiFunc.PlayerGetLocal());
             if (ShowLiveBoard != null && ShowLiveBoard.Value)
-                DrawLiveBoard(new Rect(16f, y, panelW, Screen.height * 0.42f), finish);
+                _boardUi.DrawLive(new Rect(16f, y, panelW, panelH), FriendBoard.Live, finish, me);
             if (ShowFriendBoard != null && ShowFriendBoard.Value)
-                DrawCareerBoard(new Rect(Screen.width - panelW - 16f, y, panelW, Screen.height * 0.42f));
-        }
-
-        private void DrawLiveBoard(Rect area, int finish)
-        {
-            var rows = FriendBoard.Live;
-            if (rows == null || rows.Count == 0) return;
-            int shown = Mathf.Min(rows.Count, 8);
-            float h = 28f + shown * 22f + 10f;
-            area.height = Mathf.Min(area.height, h);
-            GUI.color = new Color(0f, 0f, 0f, 0.5f);
-            GUI.DrawTexture(area, _white);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(area.x + 10f, area.y + 4f, area.width - 20f, 24f), "本局排行（赛段）", _board);
-            for (int i = 0; i < shown; i++)
-            {
-                var row = rows[i];
-                string mark = row.alive ? "跑" : "掉";
-                string goal = finish > 0 && row.piece >= finish ? " 完赛" : "";
-                string text = $"#{i + 1}  {ShortName(row.name)}   赛段 {Mathf.Max(0, row.piece)}  {mark}{goal}";
-                GUI.Label(new Rect(area.x + 10f, area.y + 28f + i * 22f, area.width - 20f, 22f), text, _board);
-            }
-        }
-
-        private void DrawCareerBoard(Rect area)
-        {
-            var career = FriendBoard.Career();
-            if (career == null || career.Count == 0) return;
-            int shown = Mathf.Min(career.Count, 8);
-            float h = 28f + shown * 22f + 10f;
-            area.height = Mathf.Min(area.height, h);
-            GUI.color = new Color(0f, 0f, 0f, 0.5f);
-            GUI.DrawTexture(area, _white);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(area.x + 10f, area.y + 4f, area.width - 20f, 24f), "好友最佳赛段", _board);
-            for (int i = 0; i < shown; i++)
-            {
-                var rec = career[i];
-                string text = $"#{i + 1}  {ShortName(rec.name)}   最佳 {rec.bestPiece}  完赛 {rec.finishes}";
-                GUI.Label(new Rect(area.x + 10f, area.y + 28f + i * 22f, area.width - 20f, 22f), text, _board);
-            }
-        }
-
-        private static string ShortName(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return "?";
-            return name.Length <= 12 ? name : name.Substring(0, 12);
+                _boardUi.DrawCareer(new Rect(Screen.width - panelW - 16f, y, panelW, panelH), FriendBoard.Career(), me);
         }
 
         internal static int RaceState(ArenaRace race)
@@ -240,18 +197,36 @@ namespace ArenaKeepRacing
             return n;
         }
 
-        internal static int LocalPiece(ArenaRace race)
+        internal static int BestPiece(ArenaRace race)
         {
-            var map = VehicleCurrentPiece != null
+            var pieces = VehicleCurrentPiece != null
                 ? VehicleCurrentPiece.GetValue(race) as Dictionary<ItemVehicle, int>
                 : null;
-            if (map == null || map.Count == 0) return 0;
+            if (pieces == null || pieces.Count == 0) return 0;
             int best = 0;
-            foreach (var pair in map)
+            foreach (var pair in pieces)
             {
                 if (pair.Key != null && pair.Value > best) best = pair.Value;
             }
             return best;
+        }
+
+        internal static int LocalPiece(ArenaRace race)
+        {
+            var pieces = VehicleCurrentPiece != null
+                ? VehicleCurrentPiece.GetValue(race) as Dictionary<ItemVehicle, int>
+                : null;
+            if (pieces == null || pieces.Count == 0) return 0;
+
+            var local = SemiFunc.PlayerGetLocal();
+            var vehicles = FriendBoard.PlayerVehicleMap != null
+                ? FriendBoard.PlayerVehicleMap.GetValue(race) as Dictionary<PlayerAvatar, ItemVehicle>
+                : null;
+            if (local != null && vehicles != null && vehicles.TryGetValue(local, out var mine) && mine != null
+                && pieces.TryGetValue(mine, out int minePiece))
+                return minePiece;
+
+            return BestPiece(race);
         }
 
         internal static bool IsDisabled(PlayerAvatar player)
@@ -265,6 +240,11 @@ namespace ArenaKeepRacing
             return AvatarSteamId.GetValue(player) as string ?? "";
         }
 
+        internal static bool AvatarOk(PlayerAvatar player)
+        {
+            return player != null;
+        }
+
         internal static PlayerAvatar FirstAlive()
         {
             foreach (var p in SemiFunc.PlayerGetAll())
@@ -274,42 +254,113 @@ namespace ArenaKeepRacing
             return null;
         }
 
-        internal static void RememberStanding()
+        internal static PlayerAvatar LeadDriver(ArenaRace race)
+        {
+            if (race == null) return null;
+            var vehicles = FriendBoard.PlayerVehicleMap != null
+                ? FriendBoard.PlayerVehicleMap.GetValue(race) as Dictionary<PlayerAvatar, ItemVehicle>
+                : null;
+            var pieces = VehicleCurrentPiece != null
+                ? VehicleCurrentPiece.GetValue(race) as Dictionary<ItemVehicle, int>
+                : null;
+            PlayerAvatar lead = null;
+            int best = int.MinValue;
+            if (vehicles != null)
+            {
+                foreach (var pair in vehicles)
+                {
+                    if (pair.Key == null || pair.Value == null) continue;
+                    int piece = 0;
+                    if (pieces != null) pieces.TryGetValue(pair.Value, out piece);
+                    if (lead == null || piece > best)
+                    {
+                        lead = pair.Key;
+                        best = piece;
+                    }
+                }
+            }
+            return lead;
+        }
+
+        internal static PlayerAvatar PickWinner(ArenaRace race)
         {
             var alive = FirstAlive();
-            if (alive != null) LastStanding = alive;
+            if (AvatarOk(alive)) return alive;
+            if (AvatarOk(LastStanding)) return LastStanding;
+            var lead = LeadDriver(race);
+            if (AvatarOk(lead)) return lead;
+            var local = SemiFunc.PlayerGetLocal();
+            if (AvatarOk(local)) return local;
+            foreach (var p in SemiFunc.PlayerGetAll())
+            {
+                if (AvatarOk(p)) return p;
+            }
+            return null;
+        }
+
+        internal static void RememberStanding(ArenaRace race = null)
+        {
+            var alive = FirstAlive();
+            if (AvatarOk(alive))
+            {
+                LastStanding = alive;
+                return;
+            }
+            if (AvatarOk(LastStanding)) return;
+            var fallback = PickWinner(race ?? ArenaRace.instance);
+            if (AvatarOk(fallback)) LastStanding = fallback;
+        }
+
+        internal static bool CrownIsGoing(ArenaRace race)
+        {
+            return race != null && CrownGoingToPieceEnd != null && (bool)CrownGoingToPieceEnd.GetValue(race);
         }
 
         internal static void AwardIfNeeded(ArenaRace race, PlayerAvatar winner)
         {
-            if (!Enabled.Value || race == null || winner == null || Awarding) return;
-            if ((bool)CrownGoingToPieceEnd.GetValue(race)) return;
+            if (!Enabled.Value || race == null) return;
+            if (CrownIsGoing(race)) return;
+            if (Awarding) return;
+            if (!AvatarOk(winner))
+            {
+                Log("[Race] award skipped: no winner");
+                return;
+            }
+
             Awarding = true;
             LastStanding = winner;
-            CommitBoard();
-            WinnerPlayer.SetValue(race, winner);
-
-            string steam = SteamId(winner);
-            if (SessionManager.instance != null)
-                SessionManager.instance.crownedPlayerSteamID = steam;
-            if (StatsManager.instance != null)
-                StatsManager.instance.UpdateCrown(steam);
-
-            var view = PhotonViewField.GetValue(race) as PhotonView;
-            int winnerView = winner.photonView != null ? winner.photonView.ViewID : 0;
-            if (SemiFunc.IsMultiplayer() && view != null)
+            try
             {
-                view.RPC("SetWinnerRPC", RpcTarget.All, winnerView);
-                view.RPC("CrownGoToPieceEndRPC", RpcTarget.All);
+                CommitBoard();
+                WinnerPlayer.SetValue(race, winner);
+
+                string steam = SteamId(winner);
+                if (SessionManager.instance != null)
+                    SessionManager.instance.crownedPlayerSteamID = steam;
+                if (StatsManager.instance != null)
+                    StatsManager.instance.UpdateCrown(steam);
+
+                if (CrownActivated != null && !(bool)CrownActivated.GetValue(race) && ActivateCrownMethod != null)
+                    ActivateCrownMethod.Invoke(race, new object[] { Math.Max(0, BestPiece(race)) });
+
+                var view = PhotonViewField.GetValue(race) as PhotonView;
+                int winnerView = winner.photonView != null ? winner.photonView.ViewID : 0;
+                if (SemiFunc.IsMultiplayer() && view != null)
+                {
+                    view.RPC("SetWinnerRPC", RpcTarget.All, winnerView);
+                    view.RPC("CrownGoToPieceEndRPC", RpcTarget.All);
+                }
+                else if (CrownGoToPieceEndMethod != null)
+                {
+                    CrownGoToPieceEndMethod.Invoke(race, new object[] { default(PhotonMessageInfo) });
+                }
+                Log($"[Race] winner steam {steam} piece-end crown.");
             }
-            else
+            catch (Exception ex)
             {
-                AccessTools.Method(typeof(ArenaRace), "SetWinnerRPC")
-                    .Invoke(race, new object[] { winnerView, default(PhotonMessageInfo) });
-                AccessTools.Method(typeof(ArenaRace), "CrownGoToPieceEndRPC")
-                    .Invoke(race, new object[] { default(PhotonMessageInfo) });
+                Awarding = false;
+                Log("[Race] award failed: " + ex);
             }
-            Instance.Logger.LogInfo($"[Race] winner steam {steam} piece-end crown.");
         }
 
         internal static Level FindRaceLevel(IList<Level> list)
@@ -326,53 +377,17 @@ namespace ArenaKeepRacing
 
         internal static void TryFinishByPiece(ArenaRace race, int pieceIndex)
         {
-            if (!Enabled.Value || !SemiFunc.IsMasterClientOrSingleplayer()) return;
+            if (!Enabled.Value || race == null) return;
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             int finish = FinishPieceCount.Value;
             if (finish <= 0) return;
-            if (pieceIndex < finish) return;
+            int crossed = Math.Max(pieceIndex, BestPiece(race));
+            if (crossed < finish) return;
             if (!IsRaceActive(race)) return;
-            var winner = FirstAlive();
-            if (winner == null) winner = LastStanding;
+            var winner = PickWinner(race);
             AwardIfNeeded(race, winner);
         }
 
-        private void EnsureHud()
-        {
-            if (_white == null)
-            {
-                _white = new Texture2D(1, 1);
-                _white.SetPixel(0, 0, Color.white);
-                _white.Apply();
-            }
-            if (_hud != null) return;
-            try
-            {
-                _font = Font.CreateDynamicFontFromOSFont(new[]
-                {
-                    "Microsoft YaHei UI",
-                    "Microsoft YaHei",
-                    "SimHei",
-                }, 22);
-            }
-            catch
-            {
-                _font = null;
-            }
-            _hud = new GUIStyle
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.RoundToInt(Screen.height / 42f),
-                font = _font,
-                normal = { textColor = Color.white },
-            };
-            _board = new GUIStyle
-            {
-                alignment = TextAnchor.MiddleLeft,
-                fontSize = Mathf.Max(14, Mathf.RoundToInt(Screen.height / 54f)),
-                font = _font,
-                normal = { textColor = Color.white },
-            };
-        }
     }
 
     [HarmonyPatch(typeof(ArenaRace), "PlayerAliveCheck")]
@@ -382,6 +397,7 @@ namespace ArenaKeepRacing
         {
             __state = -1;
             if (!ArenaKeepRacingPlugin.Enabled.Value) return;
+            ArenaKeepRacingPlugin.RememberStanding(__instance);
             if (ArenaKeepRacingPlugin.NumberOfPlayers == null) return;
             __state = (int)ArenaKeepRacingPlugin.NumberOfPlayers.GetValue(__instance);
             ArenaKeepRacingPlugin.NumberOfPlayers.SetValue(__instance, 1);
@@ -393,8 +409,7 @@ namespace ArenaKeepRacing
                 ArenaKeepRacingPlugin.NumberOfPlayers.SetValue(__instance, __state);
 
             if (!ArenaKeepRacingPlugin.Enabled.Value) return;
-            int alive = ArenaKeepRacingPlugin.GetAliveCount();
-            if (alive >= 1) ArenaKeepRacingPlugin.RememberStanding();
+            ArenaKeepRacingPlugin.RememberStanding(__instance);
         }
     }
 
@@ -407,12 +422,27 @@ namespace ArenaKeepRacing
             if (_state == null) return true;
             int value = (int)_state;
             if (value != 6) return true;
-            if (ArenaKeepRacingPlugin.Awarding) return true;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return true;
 
-            var last = ArenaKeepRacingPlugin.LastStanding;
-            if (last == null) return true;
-            ArenaKeepRacingPlugin.AwardIfNeeded(__instance, last);
+            if (ArenaKeepRacingPlugin.CrownIsGoing(__instance))
+            {
+                ArenaKeepRacingPlugin.Log("[Race] skip everyone-loser; crown already going.");
+                return false;
+            }
+            if (ArenaKeepRacingPlugin.Awarding)
+            {
+                ArenaKeepRacingPlugin.Awarding = false;
+                ArenaKeepRacingPlugin.Log("[Race] retry crown after failed award.");
+            }
+
+            ArenaKeepRacingPlugin.RememberStanding(__instance);
+            var winner = ArenaKeepRacingPlugin.PickWinner(__instance);
+            if (winner == null)
+            {
+                ArenaKeepRacingPlugin.Log("[Race] everyone-loser: no racer to crown.");
+                return true;
+            }
+            ArenaKeepRacingPlugin.AwardIfNeeded(__instance, winner);
             return false;
         }
 
@@ -429,7 +459,8 @@ namespace ArenaKeepRacing
     {
         private static void Postfix(ArenaRace __instance, int _pieceIndex)
         {
-            ArenaKeepRacingPlugin.TryFinishByPiece(__instance, _pieceIndex);
+            // VehiclePieceAdvancementCheck 传入的是刚离开的赛段，当前赛段是 +1。
+            ArenaKeepRacingPlugin.TryFinishByPiece(__instance, _pieceIndex + 1);
         }
     }
 
@@ -463,7 +494,10 @@ namespace ArenaKeepRacing
             string course = CourseBuilder.Resolve(ArenaKeepRacingPlugin.Course != null
                 ? ArenaKeepRacingPlugin.Course.Value
                 : "Vanilla");
-            ArenaKeepRacingPlugin.Log($"[Race] course {course}");
+            int finish = ArenaKeepRacingPlugin.FinishPieceCount != null
+                ? ArenaKeepRacingPlugin.FinishPieceCount.Value
+                : 0;
+            ArenaKeepRacingPlugin.Log($"[Race] course {course} finish={finish}");
         }
     }
 
@@ -518,12 +552,21 @@ namespace ArenaKeepRacing
 
     internal static class SkipSaveKeeperSoloRestorePatch
     {
+        private static int _skips;
+        private static float _lastLog = -999f;
+
         public static bool Prefix(ref IEnumerator __result)
         {
             if (ArenaKeepRacingPlugin.AllowSoloRace == null || !ArenaKeepRacingPlugin.AllowSoloRace.Value)
                 return true;
             __result = Empty();
-            ArenaKeepRacingPlugin.Log("[Race] skip SaveKeeper solo restore so the race can start.");
+            _skips++;
+            // PlayerDeath 在进场时可能连打上百次；每次 LogInfo 写盘会把开局卡死。
+            if (_skips == 1 || Time.unscaledTime - _lastLog > 15f)
+            {
+                ArenaKeepRacingPlugin.Log($"[Race] skip SaveKeeper solo restore (x{_skips}) so the race can start.");
+                _lastLog = Time.unscaledTime;
+            }
             return false;
         }
 

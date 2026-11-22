@@ -4,7 +4,7 @@
 >
 > 团灭不结束。谁掉下去，谁继续跑。跑到最后一人，或跑到你设定的终点。
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue)](https://github.com/manyin6/ArenaKeepRacing/releases)
+[![Version](https://img.shields.io/badge/version-1.4.2-blue)](https://github.com/manyin6/ArenaKeepRacing/releases)
 [![Download](https://img.shields.io/badge/下载-最新版本-brightgreen?logo=github)](https://github.com/manyin6/ArenaKeepRacing/releases/latest)
 [![Game](https://img.shields.io/badge/R.E.P.O.-v0.5.1-orange)](https://store.steampowered.com/app/3241660/REPO/)
 [![BepInEx](https://img.shields.io/badge/BepInEx-5-green)](https://github.com/BepInEx/BepInEx)
@@ -32,6 +32,7 @@
 原版赛车团灭后直接结束。本模组让比赛变成真正的**耐久赛**：
 
 - 其他玩家掉出赛道后，剩下的人继续比赛
+- 跑过设定的终点赛段会停并颁冠；最后一人掉下去也颁冠（1.4.2 起不再出「每个人都是失败者」）
 - 可自定义终点赛段（或无终点，一直跑到最后一人）
 - 实时本局排行 + 好友历史最佳赛段榜
 - 多种跑酷赛道（原版 / 跑酷 / 台阶 / 窄道 / 急弯 / 混合 / 随机）

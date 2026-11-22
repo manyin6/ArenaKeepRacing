@@ -126,59 +126,99 @@ namespace ArenaKeepRacing
             }
         }
 
+        // 赛车体量：单块 ≤4.2m，台阶 ≤0.28m，累计抬升 ≤0.85m，通道 ≥1.6m，不伸出本赛段。
+        private const float MaxBoxLen = 4.2f;
+        private const float LaneMin = 1.6f;
+        private const float StepH = 0.22f;
+
+        private static float CapLen(float wanted, float halfL)
+        {
+            return Mathf.Min(wanted, MaxBoxLen, halfL * 1.9f);
+        }
+
         private static void BuildParkour(Transform parent, Material mat, int layer, float halfW, float halfL, int index)
         {
             float side = (index & 1) == 0 ? -1f : 1f;
+            float len = CapLen(Mathf.Min(3.4f, halfL * 0.42f), halfL);
+            float pad = halfL * 0.08f;
+            float z0 = -halfL + pad + len * 0.5f;
+            float z1 = z0 + len * 0.72f;
+            if (z1 + len * 0.5f > halfL - pad)
+                z1 = halfL - pad - len * 0.5f;
+
             Box(parent, mat, layer,
-                new Vector3(0f, 0.12f, -halfL * 0.35f),
-                new Vector3(halfW * 1.3f, 0.28f, halfL * 0.55f),
-                new Vector3(-16f, 0f, 0f));
-            Box(parent, mat, layer,
-                new Vector3(side * halfW * 0.15f, 0.85f, halfL * 0.12f),
-                new Vector3(halfW * 1.15f, 0.32f, halfL * 0.55f),
+                new Vector3(0f, StepH * 0.5f, z0),
+                new Vector3(halfW * 1.15f, StepH, len),
                 Vector3.zero);
             Box(parent, mat, layer,
-                new Vector3(-side * halfW * 0.55f, 0.45f, 0f),
-                new Vector3(0.45f, 0.9f, halfL * 0.7f),
+                new Vector3(side * halfW * 0.12f, StepH + StepH * 0.5f, z1),
+                new Vector3(halfW * 1.05f, StepH, len),
+                Vector3.zero);
+
+            float wallLen = CapLen(Mathf.Min(halfL * 0.7f, 3.6f), halfL);
+            float wallX = -side * (halfW - 0.28f);
+            Box(parent, mat, layer,
+                new Vector3(wallX, 0.28f, (z0 + z1) * 0.5f),
+                new Vector3(0.4f, 0.56f, wallLen),
                 Vector3.zero);
         }
 
         private static void BuildStairs(Transform parent, Material mat, int layer, float halfW, float halfL)
         {
-            float step = halfL * 0.55f;
-            for (int i = 0; i < 3; i++)
+            const int steps = 4;
+            float len = CapLen(Mathf.Min(1.7f, halfL * 0.32f), halfL);
+            float overlap = 0.4f;
+            float pitch = Mathf.Max(len - overlap, 0.7f);
+            float startZ = -halfL * 0.55f;
+            float lastEnd = startZ + (steps - 1) * pitch + len * 0.5f;
+            if (lastEnd > halfL * 0.9f)
             {
-                float z = -halfL * 0.45f + i * step * 0.7f;
+                float span = halfL * 1.4f;
+                pitch = span / (steps - 0.2f);
+                startZ = -span * 0.5f;
+                len = Mathf.Min(len, pitch + overlap);
+            }
+            for (int i = 0; i < steps; i++)
+            {
+                float z = startZ + i * pitch;
+                float y = StepH * (i + 0.5f);
                 Box(parent, mat, layer,
-                    new Vector3(0f, 0.28f + i * 0.42f, z),
-                    new Vector3(halfW * 1.35f, 0.28f, step * 0.65f),
+                    new Vector3(0f, y, z),
+                    new Vector3(halfW * 1.2f, StepH, len),
                     Vector3.zero);
             }
         }
 
         private static void BuildTight(Transform parent, Material mat, int layer, float halfW, float halfL)
         {
-            float gap = halfW * 0.55f;
+            float inner = Mathf.Max(LaneMin, Mathf.Min(halfW * 0.7f, halfW * 2f - 0.8f));
+            float wallT = 0.4f;
+            float x = inner * 0.5f + wallT * 0.5f;
+            float len = CapLen(halfL * 1.7f, halfL);
             Box(parent, mat, layer,
-                new Vector3(-gap, 0.7f, 0f),
-                new Vector3(0.4f, 1.5f, halfL * 1.5f),
+                new Vector3(-x, 0.55f, 0f),
+                new Vector3(wallT, 1.1f, len),
                 Vector3.zero);
             Box(parent, mat, layer,
-                new Vector3(gap, 0.7f, 0f),
-                new Vector3(0.4f, 1.5f, halfL * 1.5f),
+                new Vector3(x, 0.55f, 0f),
+                new Vector3(wallT, 1.1f, len),
                 Vector3.zero);
         }
 
         private static void BuildZigzag(Transform parent, Material mat, int layer, float halfW, float halfL, int index)
         {
             float dir = (index & 1) == 0 ? 1f : -1f;
+            float barH = 0.55f;
+            float barW = Mathf.Min(halfW * 0.7f, halfW * 2f - LaneMin - 0.2f);
+            if (barW < 0.8f) barW = 0.8f;
+            float zOff = Mathf.Min(halfL * 0.28f, 2.2f);
             Box(parent, mat, layer,
-                new Vector3(dir * halfW * 0.45f, 0.55f, -halfL * 0.25f),
-                new Vector3(halfW * 0.9f, 1.1f, 0.55f),
+                new Vector3(dir * (halfW - barW * 0.5f), barH * 0.5f, -zOff),
+                new Vector3(barW, barH, 0.5f),
                 Vector3.zero);
             Box(parent, mat, layer,
-                new Vector3(-dir * halfW * 0.45f, 0.55f, halfL * 0.25f),
-                new Vector3(halfW * 0.9f, 1.1f, 0.55f),
+                new Vector3(-dir * (halfW - barW * 0.5f), barH * 0.5f, zOff),
+                new Vector3(barW, barH, 0.5f),
                 Vector3.zero);
         }
 
