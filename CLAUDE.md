@@ -1,6 +1,6 @@
 # ArenaKeepRacing — Agent 规则
 
-BepInEx 插件，GUID `yue.ArenaKeepRacing`，游戏内名「败者赛车」。游戏 R.E.P.O. v0.5.1，Unity 6000.3.17f1 Mono，目标 **net48**。
+BepInEx 插件，GUID `yue.ArenaKeepRacing`，游戏内名「败者赛车」。游戏 R.E.P.O. v0.5.1，Unity 6000.3.17f1 Mono，目标 **netstandard2.1**。本机有游戏时引用 `GameDir`，否则回退到 NuGet 参考库。
 
 ## 红线
 
@@ -22,7 +22,7 @@ BepInEx 插件，GUID `yue.ArenaKeepRacing`，游戏内名「败者赛车」。�
 dotnet build ArenaKeepRacing.csproj -c Release
 ```
 
-产出 `bin/ArenaKeepRacing.dll`。csproj 引用 Steam `D:\steamnb\steamapps\common\REPO`。悦从 Steam 开游戏，Gale 档案不同步进 Steam 目录。
+产出 `bin/ArenaKeepRacing.dll`。可用 `-p:GameDir=` 指定游戏目录。从 Steam 打开 `REPO.exe` 时，插件必须在 Steam 游戏目录的 `BepInEx/plugins`；Gale「共享」档案不会自动同步过去。
 
 ## 联机
 
